@@ -1,0 +1,17 @@
+.venv/
+.venv-onnx/
+__pycache__/
+*.pyc
+PaddleOCR/
+data/real/
+data/kaggle_raw/
+data/synth/
+data/*.txt
+data/*.tsv
+fonts/*.ttf
+fonts/*.zip
+pretrained/
+output/
+demo/*.onnx
+demo/*.txt
+!data/dict/plat_id_dict.txt
