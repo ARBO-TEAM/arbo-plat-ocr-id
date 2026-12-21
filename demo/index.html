@@ -1065,18 +1065,44 @@
       renderHistory();
     }
 
+    const HF_MODEL_BASE = "https://huggingface.co/arbo-team/plat-id-ppocrv6-small/resolve/main";
+
+    async function fetchTextWithFallback(localPath, remotePath) {
+      try {
+        const res = await fetch(localPath);
+        if (res.ok) return await res.text();
+      } catch (_) {}
+      const remoteRes = await fetch(remotePath);
+      if (!remoteRes.ok) {
+        throw new Error("Gagal mengunduh " + localPath + " (HTTP " + remoteRes.status + ").");
+      }
+      return await remoteRes.text();
+    }
+
+    async function resolveModelUrl(localPath, remotePath) {
+      try {
+        const res = await fetch(localPath, { method: "HEAD" });
+        if (res.ok) return localPath;
+      } catch (_) {}
+      return remotePath;
+    }
+
     async function initModel() {
       setModelStatus("loading", "Memuat model FP32 ONNX...");
       try {
         if (typeof ort === "undefined") {
           throw new Error("ONNX Runtime Web tidak termuat. Periksa koneksi CDN atau salin ort.min.js secara lokal.");
         }
-        const dictRes = await fetch("plat_id_dict.txt");
-        if (!dictRes.ok) {
-          throw new Error("plat_id_dict.txt tidak ditemukan di folder demo/ (HTTP " + dictRes.status + ").");
-        }
-        state.charset = ["<blank>", ...(await dictRes.text()).trim().split(/\r?\n/), " "];
-        state.session = await ort.InferenceSession.create("plat_id_ppocrv6_small.onnx", {
+        const dictText = await fetchTextWithFallback(
+          "plat_id_dict.txt",
+          HF_MODEL_BASE + "/plat_id_dict.txt"
+        );
+        state.charset = ["<blank>", ...dictText.trim().split(/\r?\n/), " "];
+        const modelUrl = await resolveModelUrl(
+          "plat_id_ppocrv6_small.onnx",
+          HF_MODEL_BASE + "/plat_id_ppocrv6_small.onnx"
+        );
+        state.session = await ort.InferenceSession.create(modelUrl, {
           executionProviders: ["wasm"]
         });
         setModelStatus("ready", "Model FP32 ONNX siap (WASM)");
