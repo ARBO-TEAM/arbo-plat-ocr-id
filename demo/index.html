@@ -502,7 +502,68 @@
       display: none !important;
     }
 
+    .samples-wrap {
+      margin-top: 12px;
+    }
+
+    .samples-label {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin: 0 0 8px 14px;
+    }
+
+    .samples-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .sample-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 6px;
+      min-height: 44px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--separator);
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      text-align: center;
+      transition: background-color 140ms ease, border-color 140ms ease;
+    }
+
+    .sample-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: var(--surface-sub);
+    }
+
+    .sample-btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .sample-btn:disabled {
+      opacity: 0.5;
+    }
+
+    .sample-thumb {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 31 / 10;
+      object-fit: cover;
+      border-radius: 5px;
+      border: 1px solid var(--separator);
+      display: block;
+    }
+
     @media (max-width: 520px) {
+      .samples-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
       header.app-header {
         flex-direction: column;
         align-items: stretch;
@@ -568,6 +629,32 @@
           <span class="dropzone-sub">Mendukung JPG, PNG, dan WebP. Inferensi berjalan lokal tanpa mengunggah gambar ke server.</span>
           <input id="fileInput" class="sr-only" type="file" accept="image/*" disabled />
         </label>
+
+        <div class="samples-wrap">
+          <p class="samples-label">Atau coba langsung contoh 5 jenis warna plat Indonesia:</p>
+          <div id="samplesGrid" class="samples-grid" role="group" aria-label="Contoh gambar plat nomor">
+            <button type="button" class="sample-btn" data-sample="samples/plat_putih.jpg" data-label="Contoh Plat Putih" disabled>
+              <img class="sample-thumb" src="samples/plat_putih.jpg" width="124" height="40" alt="Contoh plat putih pribadi" />
+              <span>Putih</span>
+            </button>
+            <button type="button" class="sample-btn" data-sample="samples/plat_hitam.jpg" data-label="Contoh Plat Hitam" disabled>
+              <img class="sample-thumb" src="samples/plat_hitam.jpg" width="124" height="40" alt="Contoh plat hitam pribadi lama" />
+              <span>Hitam</span>
+            </button>
+            <button type="button" class="sample-btn" data-sample="samples/plat_kuning.jpg" data-label="Contoh Plat Kuning" disabled>
+              <img class="sample-thumb" src="samples/plat_kuning.jpg" width="124" height="40" alt="Contoh plat kuning angkutan umum" />
+              <span>Kuning</span>
+            </button>
+            <button type="button" class="sample-btn" data-sample="samples/plat_merah.jpg" data-label="Contoh Plat Merah" disabled>
+              <img class="sample-thumb" src="samples/plat_merah.jpg" width="124" height="40" alt="Contoh plat merah dinas pemerintah" />
+              <span>Merah</span>
+            </button>
+            <button type="button" class="sample-btn" data-sample="samples/plat_ev_biru.jpg" data-label="Contoh Plat EV Biru" disabled>
+              <img class="sample-thumb" src="samples/plat_ev_biru.jpg" width="124" height="40" alt="Contoh plat putih EV strip biru" />
+              <span>EV Biru</span>
+            </button>
+          </div>
+        </div>
 
         <div id="previewSection" class="group preview-group hidden">
           <div class="preview-wrap">
@@ -1106,6 +1193,7 @@
           executionProviders: ["wasm"]
         });
         setModelStatus("ready", "Model FP32 ONNX siap (WASM)");
+        document.querySelectorAll(".sample-btn").forEach(btn => { btn.disabled = false; });
       } catch (err) {
         const msg = err && err.message ? err.message : String(err);
         setModelStatus("error", "Gagal memuat model", msg);
@@ -1121,6 +1209,33 @@
       dom.copyBtn.addEventListener("click", copyPlate);
       dom.resetBtn.addEventListener("click", resetScan);
       dom.clearHistoryBtn.addEventListener("click", clearHistory);
+
+      document.querySelectorAll(".sample-btn").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          if (state.modelStatus !== "ready") return;
+          const url = btn.dataset.sample;
+          const label = btn.dataset.label || url;
+          try {
+            const res = await fetch(url);
+            if (!res.ok) throw new Error("Gagal memuat contoh plat (HTTP " + res.status + ").");
+            const blob = await res.blob();
+            const file = new File([blob], label + ".jpg", { type: blob.type || "image/jpeg" });
+            processFile(file);
+          } catch (err) {
+            state.scan = {
+              status: "error",
+              previewUrl: null,
+              fileName: label,
+              dims: "",
+              clean: "",
+              raw: "",
+              latencyMs: "",
+              errorMessage: err && err.message ? err.message : "Gagal memuat gambar contoh."
+            };
+            renderScan();
+          }
+        });
+      });
 
       dom.fileInput.addEventListener("change", e => {
         const file = e.target.files && e.target.files[0];
