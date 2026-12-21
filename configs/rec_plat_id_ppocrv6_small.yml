@@ -31,7 +31,7 @@ Optimizer:
   clip_norm_global: 5.0
   lr:
     name: Cosine
-    learning_rate: 0.0004
+    learning_rate: 0.0005
     warmup_epoch: 1
 
 Architecture:

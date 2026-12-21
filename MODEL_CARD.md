@@ -50,20 +50,23 @@ print("Clean:", normalize_plate(raw))
 | Input Shape | `[1, 3, 48, 256]` (BGR, direct resize, normalized `[-1, 1]`) |
 | Dictionary | 36 characters (`0-9`, `A-Z`) + space |
 | Format | FP32 ONNX (`12.11 MB`, no INT8 quantization) |
-| CPU Latency | `5.09 ms/plate` avg (`5.80 ms` P95, ONNX Runtime CPU) |
+| CPU Latency | `4.71 ms/plate` avg (ONNX Runtime CPU) |
+| Training Dataset | [arbo-team/plat-id-ocr-synth-30k](https://huggingface.co/datasets/arbo-team/plat-id-ocr-synth-30k) (2-stage curriculum + v3 domain randomization) |
 
-## Measured Validation Results (FP32 ONNX CPU)
+## Measured Validation Results (v3 FP32 ONNX CPU)
 
-Evaluated on 500 disjoint synthetic Indonesian plates across all 6 plate styles (trained on 14,500 synthetic plates, 12 epochs, AMP FP16):
+Evaluated on 500 disjoint v3 domain-randomized Indonesian plates (embossed metal, frames, loose YOLO crop jitter, glare, night lighting, motion blur, low-res CCTV downscaling):
 
 | Plate Category | Samples | Exact Match |
 |---|---:|---:|
-| White (New Private) | 230 | 97.4% (224/230) |
-| Black (Old Private) | 172 | 96.5% (166/172) |
-| Yellow (Public / Commercial) | 48 | 89.6% (43/48) |
-| Red (Government) | 28 | 96.4% (27/28) |
-| White + Blue Strip (EV) | 18 | 100.0% (18/18) |
-| Black + Blue Strip (EV) | 4 | 100.0% (4/4) |
-| **Total** | **500** | **96.4% (482/500)** |
+| White (New Private) | 151 | 98.7% (149/151) |
+| Black (Old Private) | 269 | 98.5% (265/269) |
+| Yellow (Public / Commercial) | 46 | 100.0% (46/46) |
+| Red (Government) | 17 | 100.0% (17/17) |
+| White + Blue Strip (EV) | 10 | 100.0% (10/10) |
+| Black + Blue Strip (EV) | 7 | 85.7% (6/7) |
+| **Total** | **500** | **98.6% (493/500)** |
 
-Zero-shot real-plate checks on Wikimedia Commons Indonesian plate crops verified exact matches across all 5 color types: Red (`XX 1234 ABC`), Yellow (`B 1481 TUB`), White (`XX 1234 ABC`), White EV Blue Strip (`F 800 CLA`), and Black (`D 6112 AJ`, `AB 1895 KA`).
+### Zero-Shot Real Indonesian Camera Photos (Wikimedia Commons)
+- **6/7 exact match** on real camera crops across all plate types: Yellow (`B 1481 TUB`), White EV Vertical Blue Strip (`F 800 CLA`), Black Yogyakarta (`AB 2067 XB`, `AB 1895 KA`), Black Bandung (`D 6112 AJ`), and Black Jakarta (`B 6703 WJF`), ignoring the bottom expiry date (`MM · YY`).
+- **Hard 200-plate CCTV/Night/Loose-Crop Stress Benchmark:** `88.5%` exact match (`90.0%` White, `90.0%` Yellow, `92.5%` EV Blue Strip).

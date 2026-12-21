@@ -116,11 +116,14 @@ def cmd_prep(args):
         if args.src:
             cmd += ["--src", args.src]
         run_cmd(cmd)
-    run_cmd([
+    synth_cmd = [
         py, ROOT / "scripts" / "04_generate_synth.py",
         "--num-samples", str(args.num_samples),
         "--workers", str(args.workers),
-    ])
+    ]
+    if getattr(args, "fresh", False):
+        synth_cmd.append("--fresh")
+    run_cmd(synth_cmd)
 
 
 def cmd_train(args):
@@ -217,6 +220,7 @@ def main():
     p_prep.add_argument("--skip-surgery", action="store_true")
     p_prep.add_argument("--num-samples", type=int, default=15000)
     p_prep.add_argument("--workers", type=int, default=4)
+    p_prep.add_argument("--fresh", action="store_true")
     p_prep.set_defaults(func=cmd_prep)
 
     p_train = sub.add_parser("train")
@@ -248,6 +252,7 @@ def main():
     p_all.add_argument("--skip-surgery", action="store_true")
     p_all.add_argument("--num-samples", type=int, default=15000)
     p_all.add_argument("--workers", type=int, default=4)
+    p_all.add_argument("--fresh", action="store_true")
     p_all.add_argument("--paddleocr-dir", type=str, default=None)
     p_all.add_argument("--epochs", type=int, default=None)
     p_all.add_argument("--resume", type=str, default=None)
